@@ -100,8 +100,8 @@ def decorrelate_observations(
 
     Parameters
     ----------
-    observation_matrices : [n_timesteps, n_dim_obs, n_dim_obs] or [n_dim_obs, \
-    n_dim_obs] array
+    observation_matrices : [n_timesteps, n_dim_obs, n_dim_state] or [n_dim_obs, \
+    n_dim_state] array
         observation matrix
     observation_offsets : [n_timesteps, n_dim_obs] or [n_dim_obs] array
         observations for times [0...n_timesteps-1]
@@ -115,8 +115,8 @@ def decorrelate_observations(
 
     Returns
     -------
-    observation_matrices2 : [n_timesteps, n_dim_obs, n_dim_obs] or [n_dim_obs, \
-    n_dim_obs] array
+    observation_matrices2 : [n_timesteps, n_dim_obs, n_dim_state] or [n_dim_obs, \
+    n_dim_state] array
         observation matrix with each index decorrelated
     observation_offsets2 : [n_timesteps, n_dim_obs] or [n_dim_obs] array
         observations for times [0...n_timesteps-1] with each index decorrelated
@@ -368,8 +368,8 @@ def _filter(
     transition_matrices : [n_timesteps-1,n_dim_state,n_dim_state] or \
     [n_dim_state,n_dim_state] array
         state transition matrices
-    observation_matrices : [n_timesteps, n_dim_obs, n_dim_obs] or [n_dim_obs, \
-    n_dim_obs] array
+    observation_matrices : [n_timesteps, n_dim_obs, n_dim_state] or [n_dim_obs, \
+    n_dim_state] array
         observation matrix
     transition_covariance : [n_dim_state, n_dim_state] array
         state transition covariance matrix
@@ -470,8 +470,8 @@ class BiermanKalmanFilter(KalmanFilter):
     [n_dim_state,n_dim_state] array-like
         Also known as :math:`A`.  state transition matrix between times t and
         t+1 for t in [0...n_timesteps-2]
-    observation_matrices : [n_timesteps, n_dim_obs, n_dim_obs] or [n_dim_obs, \
-    n_dim_obs] array-like
+    observation_matrices : [n_timesteps, n_dim_obs, n_dim_state] or [n_dim_obs, \
+    n_dim_state] array-like
         Also known as :math:`C`.  observation matrix for times
         [0...n_timesteps-1]
     transition_covariance : [n_dim_state, n_dim_state] array-like
