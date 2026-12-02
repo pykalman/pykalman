@@ -223,3 +223,130 @@ class TestKalmanFilter:
 
         # check that parameters came out already
         np.testing.assert_almost_equal(loglikelihood, kf.loglikelihood(X))
+
+    def test_em_symmetric_covariances(self, kf_cls):
+        # regression test for gh-47: EM updates should preserve covariance symmetry
+        dt = 1.0
+        transition_matrix = np.array(
+            [
+                [1, dt, dt**2 / 2.0, dt**3 / 6.0, 0, 0, 0, 0],
+                [0, 1, dt, dt**2 / 2.0, 0, 0, 0, 0],
+                [0, 0, 1, dt, 0, 0, 0, 0],
+                [0, 0, 0, 1, 0, 0, 0, 0],
+                [0, 0, 0, 0, 1, dt, dt**2 / 2.0, dt**3 / 6.0],
+                [0, 0, 0, 0, 0, 1, dt, dt**2 / 2.0],
+                [0, 0, 0, 0, 0, 0, 1, dt],
+                [0, 0, 0, 0, 0, 0, 0, 1],
+            ]
+        )
+        observation_matrix = np.array(
+            [
+                [1, 0, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 1, 0, 0, 0],
+                [0, 1, 0, 0, 0, 0, 0, 0],
+                [0, 0, 0, 0, 0, 1, 0, 0],
+            ]
+        )
+        measurements = np.array(
+            [
+                [527477.4322553697, 5037645.402284729, 0.0, 6.21999979019165],
+                [527477.4143316377, 5037649.497261171, 0.0, 6.090000152587891],
+                [527477.3890671185, 5037655.269358851, 0.0, 6.070000171661377],
+                [527477.3580175567, 5037662.363138234, 0.0, 6.039999961853027],
+                [
+                    527477.3707522918,
+                    5037668.770819461,
+                    0.09776696045153159,
+                    6.029207589039609,
+                ],
+                [
+                    527477.4403412560,
+                    5037674.621790204,
+                    0.09971256968162082,
+                    6.149191701066646,
+                ],
+                [
+                    527477.5089138853,
+                    5037680.389277718,
+                    0.09971256968162082,
+                    6.149191701066646,
+                ],
+                [
+                    527477.5628120599,
+                    5037684.920941571,
+                    0.09841549686156133,
+                    6.069202293048621,
+                ],
+                [
+                    527477.5705360273,
+                    5037685.570300010,
+                    0.09841549686156133,
+                    6.069202293048621,
+                ],
+                [
+                    527477.5705360273,
+                    5037685.570300010,
+                    0.09825335889347198,
+                    6.059203378659127,
+                ],
+            ]
+        )
+        initial_state_mean = np.array(
+            [
+                measurements[0, 0],
+                measurements[0, 2],
+                0.0,
+                0.0,
+                measurements[0, 1],
+                measurements[0, 3],
+                0.0,
+                0.0,
+            ]
+        )
+        if kf_cls is not CholeskyKalmanFilter:
+            kf = kf_cls(
+                n_dim_state=8,
+                n_dim_obs=4,
+                transition_matrices=transition_matrix,
+                observation_matrices=observation_matrix,
+                transition_covariance=np.eye(8) * 10.0,
+                observation_covariance=np.diag([200.0, 200.0, 8.0, 8.0]),
+                initial_state_mean=initial_state_mean,
+                em_vars=[
+                    "transition_covariance",
+                    "initial_state_mean",
+                    "initial_state_covariance",
+                ],
+            )
+            kf = kf.em(measurements, n_iter=50)
+            np.testing.assert_array_equal(
+                kf.transition_covariance, kf.transition_covariance.T
+            )
+            np.testing.assert_array_equal(
+                kf.initial_state_covariance, kf.initial_state_covariance.T
+            )
+
+        kf_obs = kf_cls(
+            n_dim_state=8,
+            n_dim_obs=4,
+            transition_matrices=transition_matrix,
+            observation_matrices=observation_matrix,
+            transition_covariance=np.eye(8) * 10.0,
+            observation_covariance=np.diag([200.0, 200.0, 8.0, 8.0]),
+            initial_state_mean=initial_state_mean,
+            em_vars=[
+                "transition_covariance",
+                "observation_covariance",
+                "initial_state_covariance",
+            ],
+        )
+        kf_obs = kf_obs.em(measurements, n_iter=10)
+        np.testing.assert_array_equal(
+            kf_obs.transition_covariance, kf_obs.transition_covariance.T
+        )
+        np.testing.assert_array_equal(
+            kf_obs.observation_covariance, kf_obs.observation_covariance.T
+        )
+        np.testing.assert_array_equal(
+            kf_obs.initial_state_covariance, kf_obs.initial_state_covariance.T
+        )
