@@ -11,7 +11,6 @@ EM Algorithm for Linear-Gaussian state space models
 import warnings
 
 import numpy as np
-from scipy import linalg
 
 from .utils import (
     array1d,
@@ -286,11 +285,13 @@ def _filter_correct(
 
         kalman_gain = np.dot(
             predicted_state_covariance,
-            np.dot(observation_matrix.T, linalg.pinv(predicted_observation_covariance)),
+            np.dot(
+                observation_matrix.T, np.linalg.pinv(predicted_observation_covariance)
+            ),
         )
 
         corrected_state_mean = predicted_state_mean + np.dot(
-            kalman_gain, observation - predicted_observation_mean
+            kalman_gain, np.asarray(observation) - predicted_observation_mean
         )
         corrected_state_covariance = predicted_state_covariance - np.dot(
             kalman_gain, np.dot(observation_matrix, predicted_state_covariance)
@@ -468,7 +469,7 @@ def _smooth_update(
     """
     kalman_smoothing_gain = np.dot(
         filtered_state_covariance,
-        np.dot(transition_matrix.T, linalg.pinv(predicted_state_covariance)),
+        np.dot(transition_matrix.T, np.linalg.pinv(predicted_state_covariance)),
     )
 
     smoothed_state_mean = filtered_state_mean + np.dot(
@@ -749,7 +750,7 @@ def _em_observation_matrix(
             res2 += smoothed_state_covariances[t] + np.outer(
                 smoothed_state_means[t], smoothed_state_means[t]
             )
-    return np.dot(res1, linalg.pinv(res2))
+    return np.dot(res1, np.linalg.pinv(res2))
 
 
 def _em_observation_covariance(
@@ -825,7 +826,7 @@ def _em_transition_matrix(
         res2 += smoothed_state_covariances[t - 1] + np.outer(
             smoothed_state_means[t - 1], smoothed_state_means[t - 1]
         )
-    return np.dot(res1, linalg.pinv(res2))
+    return np.dot(res1, np.linalg.pinv(res2))
 
 
 def _em_transition_covariance(

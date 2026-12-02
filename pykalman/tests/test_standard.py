@@ -223,3 +223,31 @@ class TestKalmanFilter:
 
         # check that parameters came out already
         np.testing.assert_almost_equal(loglikelihood, kf.loglikelihood(X))
+
+    def test_filter_update_masked_array(self):
+        # regression test for gh-94: filter_update with masked arrays
+        kf = KalmanFilter(transition_matrices=[1.0], observation_matrices=[1.0])
+        mean = np.array([1.0])
+        cov = np.array([[1.0]])
+        for xi in [1.0, 2.0, 3.0]:
+            obs_cov = np.atleast_2d(0.1 * mean**2)
+            trans_cov = np.atleast_2d(0.1 * mean**2)
+            mean, cov = kf.filter_update(
+                filtered_state_mean=mean,
+                filtered_state_covariance=cov,
+                observation=xi,
+                observation_covariance=obs_cov,
+                transition_covariance=trans_cov,
+            )
+            assert not isinstance(mean, np.ma.MaskedArray)
+            assert not isinstance(cov, np.ma.MaskedArray)
+
+        ma_mean, ma_cov = kf.filter_update(
+            filtered_state_mean=np.ma.array([1.0]),
+            filtered_state_covariance=np.ma.array([[1.0]]),
+            observation=np.ma.array([2.0]),
+            observation_covariance=np.ma.array([[0.5]]),
+            transition_covariance=np.ma.array([[0.5]]),
+        )
+        assert np.all(np.isfinite(ma_mean))
+        assert np.all(np.isfinite(ma_cov))
