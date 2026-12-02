@@ -752,6 +752,11 @@ def _em_observation_matrix(
     return np.dot(res1, linalg.pinv(res2))
 
 
+def _symmetrize(matrix):
+    """Average a matrix with its transpose to preserve exact symmetry."""
+    return 0.5 * (matrix + matrix.T)
+
+
 def _em_observation_covariance(
     observations,
     observation_offsets,
@@ -790,9 +795,8 @@ def _em_observation_covariance(
             )
             n_obs += 1
     if n_obs > 0:
-        return (1.0 / n_obs) * res
-    else:
-        return res
+        res = (1.0 / n_obs) * res
+    return _symmetrize(res)
 
 
 def _em_transition_matrix(
@@ -871,9 +875,8 @@ def _em_transition_covariance(
         )
 
     if n_timesteps > 1:
-        return (1.0 / (n_timesteps - 1)) * res
-    else:
-        return res
+        res = (1.0 / (n_timesteps - 1)) * res
+    return _symmetrize(res)
 
 
 def _em_initial_state_mean(smoothed_state_means):
@@ -904,7 +907,7 @@ def _em_initial_state_covariance(
     """
     x0 = smoothed_state_means[0]
     x0_x0 = smoothed_state_covariances[0] + np.outer(x0, x0)
-    return (
+    return _symmetrize(
         x0_x0
         - np.outer(initial_state_mean, x0)
         - np.outer(x0, initial_state_mean)
