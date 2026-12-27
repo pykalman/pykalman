@@ -45,6 +45,26 @@ class TestKalmanFilter:
         assert x.shape == (100, data.transition_matrix.shape[0])
         assert z.shape == (100, data.observation_matrix.shape[0])
 
+    def test_kalman_sampling_time_varying_covariance(self, kf_cls):
+        """Test that sample uses the covariance of each time step, not of the first."""
+        kf = kf_cls(
+            transition_matrices=[[1]],
+            observation_matrices=[[1]],
+            transition_covariance=np.reshape([0.0, 1.0, 0.0], (3, 1, 1)),
+            observation_covariance=np.reshape([0.0, 0.0, 1.0, 0.0], (4, 1, 1)),
+            initial_state_covariance=[[0]],
+        )
+
+        states, observations = kf.sample(4, random_state=0)
+
+        # noise is only added in the steps where the covariance is not zero
+        transition_noise = np.diff(states[:, 0])
+        observation_noise = (observations - states)[:, 0]
+        np.testing.assert_array_equal(transition_noise != 0, [False, True, False])
+        np.testing.assert_array_equal(
+            observation_noise != 0, [False, False, True, False]
+        )
+
     def test_kalman_filter_update(self, kf_cls, data):
         kf = kf_cls(
             data.transition_matrix,
