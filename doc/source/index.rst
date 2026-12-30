@@ -47,26 +47,19 @@ Installation
 
 For a quick installation::
 
-    $ easy_install pykalman
+    $ python -m pip install pykalman
 
-:mod:`pykalman` depends on the following modules,
+To install from source, clone the repository and run pip from its root::
 
-* :mod:`numpy`     (for core functionality)
-* :mod:`scipy`     (for core functionality)
-* :mod:`Sphinx`    (for generating documentation)
-* :mod:`numpydoc`  (for generating documentation)
-* :mod:`nose`      (for running tests)
-
-All of these and :mod:`pykalman` can be installed using ``easy_install``::
-
-    $ easy_install numpy scipy Sphinx numpydoc nose pykalman
-
-Alternatively, you can get the latest and greatest from `github
-<https://github.com/pykalman/pykalman>`_::
-
-    $ git clone git@github.com:pykalman/pykalman.git pykalman
+    $ git clone https://github.com/pykalman/pykalman.git
     $ cd pykalman
-    $ sudo python setup.py install
+    $ python -m pip install .
+
+To include the dependencies for running the tests or building the
+documentation, use the corresponding extra from the repository root::
+
+    $ python -m pip install ".[tests]"
+    $ python -m pip install ".[docs]"
 
 
 --------------------------
