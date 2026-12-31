@@ -5,6 +5,8 @@ from numpy import ma
 from numpy.testing import assert_array_almost_equal
 
 from ..datasets import load_robot
+from ..sqrt import AdditiveUnscentedKalmanFilter as SqrtAdditiveFilter
+from ..standard import KalmanFilter
 from ..unscented import AdditiveUnscentedKalmanFilter, UnscentedKalmanFilter
 
 data = load_robot()
@@ -281,3 +283,37 @@ def test_additive_initialize_parameters():
     check_dims(
         2, 1, 1, AdditiveUnscentedKalmanFilter, {"initial_state_mean": np.zeros(2)}
     )
+
+
+def test_time_varying_functions():
+    """Each transition and observation offset is used at its own time step."""
+    reference = KalmanFilter(
+        transition_offsets=[[1.0], [3.0]],
+        observation_offsets=[[0.0], [10.0], [20.0]],
+    )
+    observations = np.array([[0.5], [12.0], [22.0]])
+    for cls in (
+        UnscentedKalmanFilter,
+        AdditiveUnscentedKalmanFilter,
+        SqrtAdditiveFilter,
+    ):
+
+        def shift(offset):
+            if cls is UnscentedKalmanFilter:
+                return lambda state, noise: state + offset + noise
+            return lambda state: state + offset
+
+        model = cls(
+            transition_functions=[shift(1.0), shift(3.0)],
+            observation_functions=[shift(0.0), shift(10.0), shift(20.0)],
+        )
+        for method in ("filter", "smooth"):
+            means, covariances = getattr(model, method)(observations)
+            expected = getattr(reference, method)(observations)
+            assert_array_almost_equal(means, expected[0])
+            assert_array_almost_equal(covariances, expected[1])
+
+        states, samples = model.sample(3, random_state=42)
+        expected = reference.sample(3, random_state=42)
+        assert_array_almost_equal(states, expected[0])
+        assert_array_almost_equal(samples, expected[1])
